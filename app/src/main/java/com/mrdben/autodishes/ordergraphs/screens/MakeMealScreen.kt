@@ -29,7 +29,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -42,10 +44,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 
 import androidx.compose.ui.unit.dp
@@ -81,6 +83,8 @@ fun MakeMealScreen(
 ) {
     val newOrder by viewModel.newOrder.collectAsStateWithLifecycle()
     val workState by viewModel.workState.collectAsStateWithLifecycle()
+    val tempDishes = viewModel.getSelectedTempDishList()
+    val selectedDishCount = newOrder.dishIds.size + tempDishes.size
     var errorMessage by remember { mutableStateOf("") }
     var showWarningDialog by remember { mutableStateOf(false) }
     var showUserPromptDialog by remember { mutableStateOf(false) }
@@ -141,25 +145,38 @@ fun MakeMealScreen(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Button(onClick = {
-                    confirmOrder(
-                        viewModel = viewModel,
-                        showError = { msg ->
-                            errorMessage = msg
-                            showWarningDialog = true
-                        })
-                    },
-                    modifier = Modifier.fillMaxWidth()
+                Text(
+                    text = "第 3 步 · 确认用餐  |  已选 ${newOrder.elderIds.size} 人、$selectedDishCount 道菜",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("确定选择", fontSize = 18.sp)
-                }
-                Button(onClick = onConfirmOrder, // do nothing, do NOT clean existing selections  and temp dishes
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("返回列表", fontSize = 18.sp)
+                    TextButton(onClick = onConfirmOrder) {
+                        Text("返回列表")
+                    }
+                    Button(
+                        onClick = {
+                            confirmOrder(
+                                viewModel = viewModel,
+                                showError = { msg ->
+                                    errorMessage = msg
+                                    showWarningDialog = true
+                                }
+                            )
+                        },
+                        enabled = workState !is WorkState.Loading,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("保存用餐记录")
+                    }
                 }
             }
         }
@@ -173,31 +190,22 @@ fun MakeMealScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.Top
         ) {
-            val textPadding = 8.dp
             val textSize = 20.sp
             Text(
-                text = "用餐时间：${utcToLocalTime(newOrder.mealTime)}",
-                modifier = Modifier.padding(textPadding),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-                fontSize = textSize
+                text = "准备一顿好饭",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(bottom = 6.dp)
             )
             Text(
-                text = "餐品类别：",
-                modifier = Modifier.padding(textPadding),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = "先选用餐人员和菜品，最后确认餐别并保存记录。",
                 style = MaterialTheme.typography.bodyMedium,
-                fontSize = textSize
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 20.dp)
             )
-            MealTypeSelectionMenu(newOrder = newOrder,
-                viewModel = viewModel,
-                textSize = textSize)
-            Text(
-                text = "用餐人员（${newOrder.elderIds.size}人）：",
-                modifier = Modifier.padding(textPadding),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-                fontSize = textSize
+            MealStepHeader(
+                step = 1,
+                title = "选择用餐人员",
+                detail = "已选 ${newOrder.elderIds.size} 人"
             )
             Column(
                 modifier = Modifier
@@ -205,6 +213,13 @@ fun MakeMealScreen(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                if (newOrder.elderIds.isEmpty()) {
+                    Text(
+                        text = "尚未选择用餐人员",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 viewModel.getSelectedElderList().forEach { elder ->
                     Row(
                         modifier = Modifier
@@ -214,32 +229,28 @@ fun MakeMealScreen(
                         ElderListItem(elder)
                     }
                 }
-                Button(
+                OutlinedButton(
                     onClick = onSelectElder,
-                    modifier = Modifier.fillMaxWidth(),
-                    elevation = ButtonDefaults.elevatedButtonElevation(), // 保持阴影
-                    shape = MaterialTheme.shapes.medium // 和 Card 一样的圆角
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "》》 选择用餐人员 《《",
+                        text = "选择用餐人员",
                         fontSize = 18.sp,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(0.dp),
-                        textAlign = TextAlign.Center
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
             }
 
+            MealStepHeader(
+                step = 2,
+                title = "选择菜品",
+                detail = "已选 $selectedDishCount 道菜"
+            )
             Text(
-                text = "来自菜谱书 （${newOrder.dishIds.size}道菜）：",
-                modifier = Modifier
-                    .padding(textPadding)
-                    .padding(top = textPadding * 2),
+                text = "来自菜谱书（${newOrder.dishIds.size}道）",
+                modifier = Modifier.padding(vertical = 8.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-                fontSize = textSize
+                style = MaterialTheme.typography.bodyMedium
             )
             Column(
                 modifier = Modifier
@@ -247,6 +258,13 @@ fun MakeMealScreen(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                if (newOrder.dishIds.isEmpty()) {
+                    Text(
+                        text = "尚未从菜谱书选择菜品",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 viewModel.getSelectedDishList().forEach { dish ->
                     Row(
                         modifier = Modifier
@@ -256,32 +274,22 @@ fun MakeMealScreen(
                         DishListItem(dish)
                     }
                 }
-                Button(
+                OutlinedButton(
                     onClick = onSelectDish,
-                    modifier = Modifier.fillMaxWidth(),
-                    elevation = ButtonDefaults.elevatedButtonElevation(), // 保持阴影
-                    shape = MaterialTheme.shapes.medium // 和 Card 一样的圆角
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "》》 从菜谱书选择 《《",
+                        text = "从菜谱书选择",
                         fontSize = 18.sp,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(0.dp),
-                        textAlign = TextAlign.Center
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
             }
-            val tempDishes = viewModel.getSelectedTempDishList()
             Text(
-                text = "来自AI推荐 （${tempDishes.size}道菜）：",
-                modifier = Modifier
-                    .padding(textPadding)
-                    .padding(top = textPadding * 2),
+                text = "来自 AI 推荐（${tempDishes.size}道）",
+                modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-                fontSize = textSize
+                style = MaterialTheme.typography.bodyMedium
             )
             Column(
                 modifier = Modifier
@@ -309,20 +317,45 @@ fun MakeMealScreen(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFFFC107), // 金色
-                        contentColor = Color.Black         // 文字黑色（清晰）
+                        containerColor = MaterialTheme.colorScheme.secondary,
+                        contentColor = MaterialTheme.colorScheme.onSecondary
                     ),
-                    elevation = ButtonDefaults.elevatedButtonElevation(), // 保持阴影
-                    shape = MaterialTheme.shapes.medium // 和 Card 一样的圆角
+                    shape = MaterialTheme.shapes.medium
                 ) {
                     Text(
-                        text = "》》 AI 推荐 《《",
+                        text = "获取 AI 推荐",
                         fontSize = 18.sp,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(0.dp),
-                        textAlign = TextAlign.Center
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+            MealStepHeader(
+                step = 3,
+                title = "确认用餐",
+                detail = "选择餐别，再保存这次用餐记录"
+            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "用餐时间 · ${utcToLocalTime(newOrder.mealTime)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "餐别",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    MealTypeSelectionMenu(
+                        newOrder = newOrder,
+                        viewModel = viewModel,
+                        textSize = textSize
                     )
                 }
             }
@@ -349,6 +382,36 @@ fun MakeMealScreen(
         )
     }
 }
+
+@Composable
+private fun MealStepHeader(step: Int, title: String, detail: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer
+        ) {
+            Text(
+                text = step.toString(),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+        }
+        Column {
+            Text(text = title, style = MaterialTheme.typography.titleLarge)
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MealTypeSelectionMenu (

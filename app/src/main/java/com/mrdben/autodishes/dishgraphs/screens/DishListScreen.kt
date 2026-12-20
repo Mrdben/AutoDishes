@@ -18,6 +18,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -33,6 +37,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -138,7 +144,7 @@ fun DishListScreen(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(if (selectable) 16.dp else 0.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (selectable) {
@@ -182,20 +188,31 @@ fun DishListScreen(
                         Text("返回", fontSize = 18.sp)
                     }
                 } else {
-                    Button(onClick = onMakeMealClick,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("》》》 去 做 饭 《《《", fontSize = 18.sp)
-                    }
-                    Button(onClick = onViewElderList,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("查看我家庭", fontSize = 18.sp)
-                    }
-                    Button(onClick = onViewOrderList,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("查看我的用餐记录", fontSize = 18.sp)
+                    NavigationBar {
+                        NavigationBarItem(
+                            selected = false,
+                            onClick = onViewElderList,
+                            icon = { Icon(Icons.Default.People, contentDescription = null) },
+                            label = { Text("家庭") }
+                        )
+                        NavigationBarItem(
+                            selected = true,
+                            onClick = {},
+                            icon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
+                            label = { Text("菜谱") }
+                        )
+                        NavigationBarItem(
+                            selected = false,
+                            onClick = onMakeMealClick,
+                            icon = { Icon(Icons.Default.Restaurant, contentDescription = null) },
+                            label = { Text("做饭") }
+                        )
+                        NavigationBarItem(
+                            selected = false,
+                            onClick = onViewOrderList,
+                            icon = { Icon(Icons.Default.History, contentDescription = null) },
+                            label = { Text("记录") }
+                        )
                     }
                 }
             }
@@ -299,19 +316,35 @@ fun DishListScreen(
                                 }
                             }
                         }
-                    } else {
+                    } else if (!isRefreshing) {
                         item {
-                            Text(
-                                text = if (fromTemp) ("\n暂无菜品信息" + (if(!isRefreshing) "\n请下拉刷新" else ""))
-                                       else "\n暂无菜品信息\n请点击右下方加号添加",
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(20.dp),
-                                fontSize = 28.sp,
-                                color = MaterialTheme.colorScheme.primary,
-                                textAlign = TextAlign.Center,
-                                style = TextStyle(lineHeight = 42.sp)
-                            )
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(32.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.MenuBook,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(48.dp),
+                                    tint = MaterialTheme.colorScheme.secondary
+                                )
+                                Text(
+                                    text = if (searchKeyword.isNotBlank()) "没有找到菜品" else "还没有菜品信息",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = when {
+                                        searchKeyword.isNotBlank() -> "试试其他关键词"
+                                        fromTemp -> "下拉刷新，获取推荐菜品"
+                                        else -> "点击右下角的加号添加菜品"
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
                 }

@@ -11,11 +11,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -30,6 +35,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -46,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -126,27 +135,31 @@ fun OrderListScreen(
             )
         },
         bottomBar = {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(onClick = onMakeMealClick,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("》》》 去 做 饭 《《《", fontSize = 18.sp)
-                }
-                Button(onClick = onViewElderList,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("查看我家庭", fontSize = 18.sp)
-                }
-                Button(onClick = onViewDishList,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("查看我的菜谱书", fontSize = 18.sp)
-                }
+            NavigationBar {
+                NavigationBarItem(
+                    selected = false,
+                    onClick = onViewElderList,
+                    icon = { Icon(Icons.Default.People, contentDescription = null) },
+                    label = { Text("家庭") }
+                )
+                NavigationBarItem(
+                    selected = false,
+                    onClick = onViewDishList,
+                    icon = { Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null) },
+                    label = { Text("菜谱") }
+                )
+                NavigationBarItem(
+                    selected = false,
+                    onClick = onMakeMealClick,
+                    icon = { Icon(Icons.Default.Restaurant, contentDescription = null) },
+                    label = { Text("做饭") }
+                )
+                NavigationBarItem(
+                    selected = true,
+                    onClick = {},
+                    icon = { Icon(Icons.Default.History, contentDescription = null) },
+                    label = { Text("记录") }
+                )
             }
         }
     ) { innerPadding ->
@@ -198,16 +211,29 @@ fun OrderListScreen(
                         }
                     } else {
                         item {
-                            Text(
-                                text = "暂无用餐历史\n请点击下方按钮去做饭",
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(20.dp),
-                                fontSize = 28.sp,
-                                color = MaterialTheme.colorScheme.primary,
-                                textAlign = TextAlign.Center,
-                                style = TextStyle(lineHeight = 42.sp)
-                            )
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(32.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.History,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(48.dp),
+                                    tint = MaterialTheme.colorScheme.secondary
+                                )
+                                Text(
+                                    text = if (searchKeyword.isNotBlank() || currentFilterType != MealType.UNKNOWN) "没有找到用餐记录" else "还没有用餐记录",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = if (searchKeyword.isNotBlank() || currentFilterType != MealType.UNKNOWN) "试试其他搜索或筛选条件" else "点击下方的做饭入口，开始记录用餐",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
                 }
@@ -226,44 +252,55 @@ fun OrderItem(
     onClick: () -> Unit,
     viewModel: OrderViewModel
 ) {
+    val localMealTime = utcToLocalTime(order.mealTime)
     Card(
         modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         onClick = onClick
     ) {
-        Column (modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            ){
-            Row (
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ){
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = "时间：${utcToLocalTime(order.mealTime).split(" ")[0]}",
-                    modifier = Modifier.padding(vertical = 4.dp),
-                    fontSize = 22.sp,
-                    style = TextStyle(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f))
+                    text = localMealTime.substringBeforeLast(":").ifBlank { "时间未记录" },
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = order.mealType.getDisplayName(),
-                    modifier = Modifier.padding(vertical = 4.dp),
-                    fontSize = 22.sp,
-                    style = TextStyle(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f))
-                )
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Text(
+                        text = order.mealType.getDisplayName(),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
             }
             Text(
-                text = "用餐人（${order.elderIds.size}人）：${ viewModel.getElderNameList(order.elderIds).joinToString("、") }",
-                modifier = Modifier.padding(vertical = 4.dp),
-                fontSize = 18.sp,
-                style = TextStyle(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f))
+                text = "用餐人（${order.elderIds.size}人）· ${viewModel.getElderNameList(order.elderIds).joinToString("、")}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "餐品（${order.dishIds.size}道）：${ viewModel.getDishNameList(order.dishIds).joinToString("、") }",
-                modifier = Modifier.padding(vertical = 4.dp),
-                fontSize = 18.sp,
-                style = TextStyle(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f))
+                text = "菜品（${order.dishIds.size}道）· ${viewModel.getDishNameList(order.dishIds).joinToString("、")}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
