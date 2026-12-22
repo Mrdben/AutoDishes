@@ -1,30 +1,40 @@
 package com.mrdben.autodishes.familygraphs.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -110,7 +120,8 @@ fun ElderEditScreen(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(
@@ -137,7 +148,7 @@ fun ElderEditScreen(
                 ) {
                     Text("确认保存", fontSize = 18.sp)
                 }
-                Button(
+                TextButton(
                     onClick = onCancel,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -150,12 +161,53 @@ fun ElderEditScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 16.dp, vertical = 16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        modifier = Modifier.size(64.dp),
+                        shape = CircleShape,
+                        color = elderAvatarBackgroundColor(currentElder.elderId, gender)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = nickname.ifBlank { "家" },
+                                fontSize = if (nickname.length > 1) 20.sp else 28.sp,
+                                color = Color.White
+                            )
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("头像预览", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (nickname.isBlank()) "留空后保存时自动生成" else "昵称：$nickname",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
 
-            // ========== 基础信息 ==========
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
             Text("基础信息", style = MaterialTheme.typography.titleLarge)
             OutlinedTextField(
                 value = name,
@@ -202,58 +254,74 @@ fun ElderEditScreen(
                 )
                 Text("女", fontSize = 18.sp)
             }
+                }
+            }
 
-            // ========== 过敏源 ==========
-            Text("过敏源：", style = MaterialTheme.typography.titleLarge)
-            Card {
-                MultiOptionBoxes(
-                    options = allergenOptions,
-                    selected = selectedAllergens,
-                    onSelect = { selectedAllergens = it }
-                )
-                OtherBox(
-                    options = otherAllergens,
-                    onSelect = { otherAllergens = it }
-                )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text("健康信息", style = MaterialTheme.typography.titleLarge)
+                    Text("过敏源", style = MaterialTheme.typography.titleMedium)
+                    MultiOptionBoxes(
+                        options = allergenOptions,
+                        selected = selectedAllergens,
+                        onSelect = { selectedAllergens = it }
+                    )
+                    OtherBox(
+                        options = otherAllergens,
+                        onSelect = { otherAllergens = it }
+                    )
+                    HorizontalDivider()
+                    Text("疾病", style = MaterialTheme.typography.titleMedium)
+                    MultiOptionBoxes(
+                        options = diseaseOptions,
+                        selected = selectedDiseases,
+                        onSelect = { selectedDiseases = it }
+                    )
+                    OtherBox(
+                        options = otherDiseases,
+                        onSelect = { otherDiseases = it }
+                    )
+                }
             }
-            // ========== 疾病 ==========
-            Text("疾病:", style = MaterialTheme.typography.titleLarge)
-            Card {
-                MultiOptionBoxes(
-                    options = diseaseOptions,
-                    selected = selectedDiseases,
-                    onSelect = { selectedDiseases = it }
-                )
-                OtherBox(
-                    options = otherDiseases,
-                    onSelect = { otherDiseases = it }
-                )
-            }
-            // ========== 忌口 ==========
-            Text("饮食忌口:", style = MaterialTheme.typography.titleLarge)
-            Card {
-                MultiOptionBoxes(
-                    options = dietOptions,
-                    selected = selectedDiet,
-                    onSelect = { selectedDiet = it }
-                )
-                OtherBox(
-                    options = otherDiet,
-                    onSelect = { otherDiet = it }
-                )
-            }
-            // ========== 口味偏好 ==========
-            Text("口味偏好:", style = MaterialTheme.typography.titleLarge)
-            Card {
-                MultiOptionBoxes(
-                    options = tasteOptions,
-                    selected = selectedTaste,
-                    onSelect = { selectedTaste = it }
-                )
-                OtherBox(
-                    options = otherTaste,
-                    onSelect = { otherTaste = it }
-                )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text("饮食偏好", style = MaterialTheme.typography.titleLarge)
+                    Text("饮食忌口", style = MaterialTheme.typography.titleMedium)
+                    MultiOptionBoxes(
+                        options = dietOptions,
+                        selected = selectedDiet,
+                        onSelect = { selectedDiet = it }
+                    )
+                    OtherBox(
+                        options = otherDiet,
+                        onSelect = { otherDiet = it }
+                    )
+                    HorizontalDivider()
+                    Text("口味偏好", style = MaterialTheme.typography.titleMedium)
+                    MultiOptionBoxes(
+                        options = tasteOptions,
+                        selected = selectedTaste,
+                        onSelect = { selectedTaste = it }
+                    )
+                    OtherBox(
+                        options = otherTaste,
+                        onSelect = { otherTaste = it }
+                    )
+                }
             }
             // 8. 老人ID（可选展示，便于调试/管理）
             Text(
@@ -274,25 +342,19 @@ fun MultiOptionBoxes(
     selected: List<String>,
     onSelect: (List<String>) -> Unit
 ) {
-    val mid = (options.size + 1) / 2
-    val left = options.subList(0, mid)
-    val right = options.subList(mid, options.size)
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Start
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Box(Modifier.weight(1f)) {
-            ColumnBoxes(
-                options = left,
-                selected = selected,
-                onSelect = onSelect
-            )
-        }
-        Box(Modifier.weight(1f)) {
-            ColumnBoxes(
-                options = right,
-                selected = selected,
-                onSelect = onSelect
+        options.forEach { option ->
+            val isSelected = option in selected
+            FilterChip(
+                selected = isSelected,
+                onClick = {
+                    onSelect(if (isSelected) selected - option else selected + option)
+                },
+                label = { Text(option) }
             )
         }
     }
@@ -371,6 +433,7 @@ fun OtherBox(
             onValueChange = { newText ->
                 inputText.value = newText
             },
+            label = { Text("其他（用逗号分隔）") },
             modifier = Modifier
                 .fillMaxWidth()
                 // 失去焦点时 才执行切割格式化
@@ -386,11 +449,12 @@ fun OtherBox(
             enabled = isSelected,
             singleLine = true,
             textStyle = TextStyle(fontSize = 18.sp),
+            shape = RoundedCornerShape(12.dp),
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.White.copy(alpha = 0.75f),   // 输入时背景
-                unfocusedContainerColor = Color.White.copy(alpha = 0.5f) // 未输入时背景
-            //disabledContainerColor = Color.White.copy(alpha = 0.2f),
-        )
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
+            )
         )
     }
 }
