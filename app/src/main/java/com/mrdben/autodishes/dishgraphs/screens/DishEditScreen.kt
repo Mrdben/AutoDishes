@@ -1,22 +1,27 @@
 package com.mrdben.autodishes.dishgraphs.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +29,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -95,7 +102,8 @@ fun DishEditScreen(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(
@@ -122,7 +130,7 @@ fun DishEditScreen(
                 ) {
                     Text("确认保存", fontSize = 18.sp)
                 }
-                Button(
+                TextButton(
                     onClick = onCancel,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -135,73 +143,96 @@ fun DishEditScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 16.dp, vertical = 16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            DishEditSection("基础信息") {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("菜品名称", fontSize = 18.sp) },
+                    textStyle = TextStyle(fontSize = 20.sp),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = taste,
+                    onValueChange = { taste = it },
+                    label = { Text("口味", fontSize = 18.sp) },
+                    textStyle = TextStyle(fontSize = 20.sp),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
-            // ========== 基础信息 ==========
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("菜品名称", fontSize = 18.sp)},
-                textStyle = TextStyle(fontSize = 20.sp),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-                    .padding(top = 16.dp)
-            )
-            OutlinedTextField(
-                value = taste,
-                onValueChange = { taste = it },
-                label = { Text("口味", fontSize = 18.sp) },
-                textStyle = TextStyle(fontSize = 20.sp),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text("菜品类型:", style = MaterialTheme.typography.titleLarge)
-            DishTypeRadioGroup(
-                selectedType = type,
-                onTypeSelected = { type = it }
-            )
-            Text("所属菜系:", style = MaterialTheme.typography.titleLarge)
-            CuisineTypeRadioGroup(
-                selectedCuisine = cuisine,
-                onCuisineSelected = { cuisine = it }
-            )
-            OutlinedTextField(
-                value = ingredients,
-                onValueChange = { ingredients = it },
-                label = { Text("原料", fontSize = 18.sp) },
-                textStyle = TextStyle(fontSize = 20.sp),
-                modifier = Modifier.fillMaxWidth()
-                    .defaultMinSize(minHeight = 100.dp),
-                supportingText = {
-                    Text("请输入所需原料，格式：名称(类别) 数量、\n例如：西红柿(蔬菜) 50g、", fontSize = 16.sp)
-                }
-            )
-            OutlinedTextField(
-                value = recipe,
-                onValueChange = { recipe = it },
-                label = { Text("做法", fontSize = 18.sp) },
-                textStyle = TextStyle(fontSize = 20.sp),
-                modifier = Modifier.fillMaxWidth()
-                    .defaultMinSize(minHeight = 100.dp),
-            )
-            OutlinedTextField(
-                value = comments,
-                onValueChange = { comments = it },
-                label = { Text("备注", fontSize = 18.sp) },
-                textStyle = TextStyle(fontSize = 20.sp),
-                modifier = Modifier.fillMaxWidth()
-                          .defaultMinSize(minHeight = 100.dp),
-            )
+            DishEditSection("菜品分类") {
+                Text("菜品类型", style = MaterialTheme.typography.titleMedium)
+                DishTypeRadioGroup(
+                    selectedType = type,
+                    onTypeSelected = { type = it }
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                Text("所属菜系", style = MaterialTheme.typography.titleMedium)
+                CuisineTypeRadioGroup(
+                    selectedCuisine = cuisine,
+                    onCuisineSelected = { cuisine = it }
+                )
+            }
+
+            DishEditSection("制作信息") {
+                OutlinedTextField(
+                    value = ingredients,
+                    onValueChange = { ingredients = it },
+                    label = { Text("原料", fontSize = 18.sp) },
+                    textStyle = TextStyle(fontSize = 20.sp),
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 100.dp),
+                    supportingText = {
+                        Text("请输入所需原料，格式：名称(类别) 数量、\n例如：西红柿(蔬菜) 50g、", fontSize = 16.sp)
+                    }
+                )
+                OutlinedTextField(
+                    value = recipe,
+                    onValueChange = { recipe = it },
+                    label = { Text("做法", fontSize = 18.sp) },
+                    textStyle = TextStyle(fontSize = 20.sp),
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 100.dp)
+                )
+            }
+
+            DishEditSection("备注") {
+                OutlinedTextField(
+                    value = comments,
+                    onValueChange = { comments = it },
+                    label = { Text("备注", fontSize = 18.sp) },
+                    textStyle = TextStyle(fontSize = 20.sp),
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 100.dp)
+                )
+            }
             Text(
                 text = "菜品编号：${currentDish.dishId}",
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 textAlign = TextAlign.Right
             )
+        }
+    }
+}
+
+@Composable
+private fun DishEditSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            content()
         }
     }
 }
@@ -216,27 +247,25 @@ fun <T : Enum<T>> EnumRadioGroup(
     val mid = (types.size + 1) / 2
     val left = types.subList(0, mid)
     val right = types.subList(mid, types.size)
-    Card {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Start
-        ) {
-            Box(Modifier.weight(1f)) {
-                ColumnBoxes(
-                    types = left,
-                    selected = selected,
-                    getDisplayName = getDisplayName,
-                    onSelected = onSelected
-                )
-            }
-            Box(Modifier.weight(1f)) {
-                ColumnBoxes(
-                    types = right,
-                    selected = selected,
-                    getDisplayName = getDisplayName,
-                    onSelected = onSelected
-                )
-            }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(Modifier.weight(1f)) {
+            ColumnBoxes(
+                types = left,
+                selected = selected,
+                getDisplayName = getDisplayName,
+                onSelected = onSelected
+            )
+        }
+        Box(Modifier.weight(1f)) {
+            ColumnBoxes(
+                types = right,
+                selected = selected,
+                getDisplayName = getDisplayName,
+                onSelected = onSelected
+            )
         }
     }
 }
@@ -249,7 +278,7 @@ fun <T : Enum<T>> ColumnBoxes(
     onSelected: (T) -> Unit
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(0.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         types.forEach { type ->
             val isSelected = selected == type
@@ -271,7 +300,13 @@ fun RadioButtonRow (
 ){
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.clickable { onClick() }
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                RoundedCornerShape(12.dp)
+            )
+            .clickable { onClick() }
     ) {
         RadioButton(
             selected = selected,
@@ -279,8 +314,9 @@ fun RadioButtonRow (
         )
         Text(
             text = text,
-            fontSize = 15.sp,
-            modifier = Modifier.padding(start = 4.dp)
+            fontSize = 16.sp,
+            color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                else MaterialTheme.colorScheme.onSurface
         )
     }
 }

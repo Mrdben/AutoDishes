@@ -1,13 +1,16 @@
 package com.mrdben.autodishes.dishgraphs.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -18,11 +21,15 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 
 import androidx.compose.runtime.Composable
@@ -35,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,6 +71,7 @@ fun DishDetailScreen(
     viewModel.setUseTempDishes(dishId)
     var dish by remember {mutableStateOf(DEFAULT_DISH)}
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showRecordInfo by remember { mutableStateOf(false) }
     var favoriteLevel by remember { mutableIntStateOf(dish.favoriteLevel) }
 
     LaunchedEffect(dishId) {
@@ -99,7 +106,7 @@ fun DishDetailScreen(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (readOnly) {
@@ -113,7 +120,7 @@ fun DishDetailScreen(
                     ) {
                         Text( if (isSelected) "取消选择" else "选取", fontSize = 18.sp)
                     }
-                    Button(
+                    TextButton(
                         onClick = onBackClick,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -126,159 +133,133 @@ fun DishDetailScreen(
                     ) {
                         Text("编辑", fontSize = 18.sp)
                     }
-                    Button(
-                        onClick = {
-                            // 只打开弹窗，不直接删除
-                            showDeleteConfirm = true
-                        },
-                        modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("删除", fontSize = 18.sp)
-                    }
-                    Button(
-                        onClick = onToDishList,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("返回列表", fontSize = 18.sp)
+                        OutlinedButton(
+                            onClick = { showDeleteConfirm = true },
+                            modifier = Modifier.weight(1f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+                        ) {
+                            Text("删除", color = MaterialTheme.colorScheme.error)
+                        }
+                        TextButton(onClick = onToDishList, modifier = Modifier.weight(1f)) {
+                            Text("返回列表")
+                        }
                     }
                 }
             }
         }
     ) { innerPadding ->
-        // 主内容区（可滚动，适配小屏幕）
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp, vertical = 20.dp)
                 .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Top
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 菜品信息卡片（核心展示区）
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // 1. 姓名（突出显示）
                     Text(
                         text = dish.name,
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    // 喜好程度
-                    FavoriteStars(favoriteLevel, 28)
-                    // 2. 口味
-                    Text(
-                        text = "口味：${dish.taste}",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
-                    )
-
-                    // 3. 类型
-                    Text(
-                        text = "类型：${dish.type.getDisplayName()}",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
-                    )
-                    // 4. 菜系
-                    Text(
-                        text = "菜系：${dish.cuisine.getDisplayName()}",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
-                    )
-
-                    // 5. 原料
-                    Text(
-                        text = "原料：\n${ingredientsString(dish.ingredients, newLine = true, showCategory = false)}",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
-                    )
-                    // 5. 做法
-                    Text(
-                        text = "做法：\n${dish.recipe}",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
-                    )
-                    // 6. 备注
-                    Text(
-                        text = "备注：\n${dish.comments}",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
-                    )
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer
                     ) {
                         Text(
-                            text = "菜品编号：${dish.dishId}",
-                            modifier = Modifier.fillMaxWidth().padding(top = 0.dp),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                            textAlign = TextAlign.Right
+                            text = "${dish.cuisine.getDisplayName()} · ${dish.type.getDisplayName()}",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
-                        Text(
-                            text = "用户编号：${dish.userId}",
-                            modifier = Modifier.fillMaxWidth().padding(top = 0.dp),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                            textAlign = TextAlign.Right
-                        )
-                        Text(
-                            text = "修改时间：${utcToLocalTime(dish.updatedAt)}",
-                            modifier = Modifier.fillMaxWidth().padding(top = 0.dp),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                            textAlign = TextAlign.Right
-                        )
-                        Text(
-                            text = "创建时间：${utcToLocalTime(dish.createdAt)}",
-                            modifier = Modifier.fillMaxWidth().padding(top = 0.dp),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                            textAlign = TextAlign.Right
-                        )
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                "喜好度",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            FavoriteStars(favoriteLevel, 20)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = {
+                                viewModel.like(dishId)
+                                favoriteLevel = (favoriteLevel + 1).fastCoerceAtMost(10)
+                            }) {
+                                Icon(
+                                    imageVector = Icons.Default.ThumbUp,
+                                    contentDescription = "赞",
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                            IconButton(onClick = {
+                                viewModel.like(dishId, -1)
+                                favoriteLevel = (favoriteLevel - 1).fastCoerceAtLeast(0)
+                            }) {
+                                Icon(
+                                    imageVector = Icons.Default.ThumbDown,
+                                    contentDescription = "踩",
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(end = 8.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.End
-            ) {
-                IconButton(onClick = {
-                        viewModel.like(dishId)
-                        favoriteLevel = (favoriteLevel+1).fastCoerceAtMost(10)
-                }){
-                    Icon(
-                        imageVector = Icons.Default.ThumbUp,
-                        contentDescription = "赞",
-                        tint = Color(0xFF9370DB),
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
-                IconButton(onClick = {
-                        viewModel.like(dishId, -1)
-                        favoriteLevel = (favoriteLevel-1).fastCoerceAtLeast(0)
-                }){
-                    Icon(
-                        imageVector = Icons.Default.ThumbDown,
-                        contentDescription = "踩",
-                        tint = Color(0xFF9370DB),
-                        modifier = Modifier.size(26.dp)
-                    )
+
+            DishDetailSection("菜品信息") {
+                DishDetailField("口味", dish.taste)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                DishDetailField(
+                    "原料",
+                    ingredientsString(dish.ingredients, newLine = true, showCategory = false)
+                )
+            }
+            DishDetailSection("做法") {
+                Text(
+                    text = dish.recipe,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            DishDetailSection("备注") {
+                Text(
+                    text = dish.comments,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            TextButton(onClick = { showRecordInfo = !showRecordInfo }) {
+                Text(if (showRecordInfo) "收起记录信息" else "查看记录信息")
+            }
+            if (showRecordInfo) {
+                DishDetailSection("记录信息") {
+                    DishDetailField("菜品编号", dish.dishId)
+                    DishDetailField("用户编号", dish.userId.toString())
+                    DishDetailField("创建时间", utcToLocalTime(dish.createdAt))
+                    DishDetailField("修改时间", utcToLocalTime(dish.updatedAt))
                 }
             }
         }
@@ -301,6 +282,40 @@ fun DishDetailScreen(
             },
             onDismiss = {showDeleteConfirm = false},
             showDismiss = true
+        )
+    }
+}
+
+@Composable
+private fun DishDetailSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun DishDetailField(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
