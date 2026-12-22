@@ -59,10 +59,11 @@ class FamilyRepository (
         if (existingElder == null) {
             Log.d("FamilyRepo","addElder: No existing. ${elder.elderId}")
             val userId = currentUserProfile.value.userId
+            val newElderId = "member_${System.currentTimeMillis()}"
             val elderToSync = elder.copy(
                 userId = userId,
-                elderId = "member_${System.currentTimeMillis()}",
-                nickname = elder.nickname.trim(),
+                elderId = newElderId,
+                nickname = resolveNickname(elder.name, userId, newElderId, elder.nickname),
                 syncStatus = SyncStatus.TO_UPLOAD,
                 createdAt = getCurrentUtcTime(),
                 updatedAt = getCurrentUtcTime()
@@ -84,9 +85,16 @@ class FamilyRepository (
     }
 
     // 改：修改老人信息
-   suspend fun updateElder(updatedElder: Elder) {
+    suspend fun updateElder(updatedElder: Elder) {
         val existing = elderDao.getElderById(updatedElder.elderId)
-        val normalizedElder = updatedElder.copy(nickname = updatedElder.nickname.trim())
+        val normalizedElder = updatedElder.copy(
+            nickname = resolveNickname(
+                updatedElder.name,
+                existing?.userId ?: updatedElder.userId,
+                updatedElder.elderId,
+                updatedElder.nickname
+            )
+        )
         val serverFieldsChanged = existing == null || normalizedElder.copy(
             syncStatus = existing.syncStatus,
             createdAt = existing.createdAt,
@@ -102,6 +110,18 @@ class FamilyRepository (
     fun getElderById(elderId: String): Elder? {
         return elders.value.find { it.elderId == elderId }
     }
+
+    private suspend fun resolveNickname(
+        name: String,
+        userId: Int,
+        elderId: String,
+        nickname: String
+    ): String {
+        val trimmed = nickname.trim()
+        if (trimmed.isNotEmpty()) return trimmed
+        return elderAvatarLabel(name, elderDao.getNicknamesForUser(userId, elderId))
+    }
+
     suspend fun syncElderWithServer() {
         val userId = currentUserProfile.value.userId
         if (userId == 0) return
@@ -139,10 +159,13 @@ class FamilyRepository (
         Log.d("FamilyRepo","服务器返回 ${updatedElderList.size} 条成员数据。")
         for (thisElder in updatedElderList.sortedBy { it.elderId }) {
             val elderToSave = if (thisElder.nickname.isBlank()) {
+                val localNickname = elderDao.getElderById(thisElder.elderId)?.nickname.orEmpty()
                 thisElder.copy(
-                    nickname = elderAvatarLabel(
+                    nickname = resolveNickname(
                         thisElder.name,
-                        elderDao.getNicknamesForUser(userId, thisElder.elderId)
+                        userId,
+                        thisElder.elderId,
+                        localNickname
                     ),
                     syncStatus = SyncStatus.TO_UPLOAD
                 )
