@@ -32,7 +32,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -42,9 +41,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mrdben.autodishes.MyApplication
-import com.mrdben.autodishes.familygraphs.data.DEFAULT_ELDER
 import com.mrdben.autodishes.familygraphs.viewmodel.FamilyViewModel
 import com.mrdben.autodishes.familygraphs.data.getDisplayName
 import com.mrdben.autodishes.utils.DialogType
@@ -66,14 +65,11 @@ fun ElderDetailScreen(
     onToElderList: () -> Unit,
     viewModel: FamilyViewModel = viewModel(factory = MyApplication.Factory)
 ) {
-    var elder by remember {mutableStateOf(DEFAULT_ELDER)}
+    val elders by viewModel.elders.collectAsStateWithLifecycle()
+    val elder = elders.firstOrNull { it.elderId == elderId }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showRecordInfo by remember { mutableStateOf(false) }
 
-    LaunchedEffect(elderId) {
-        val fetchedElder = viewModel.getElderById(elderId)
-        elder = fetchedElder ?: DEFAULT_ELDER
-    }
     // 脚手架布局（带顶部栏）
     Scaffold(
         topBar = {
@@ -98,7 +94,7 @@ fun ElderDetailScreen(
             )
         },
         bottomBar = {
-            Column(
+            if (elder != null) Column(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -151,6 +147,17 @@ fun ElderDetailScreen(
             }
         }
     ) { innerPadding ->
+        if (elder == null) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "成员信息暂不可用",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -240,9 +247,10 @@ fun ElderDetailScreen(
                 }
             }
         }
+        }
     }
     // 弹窗
-    if (showDeleteConfirm) {
+    if (showDeleteConfirm && elder != null) {
         MessageDialog(
             title = "确认删除",
             message = "确定要删除该老人信息吗？\n"
