@@ -17,8 +17,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mrdben.autodishes.familygraphs.data.Elder
 import com.mrdben.autodishes.familygraphs.data.getDisplayName
 
@@ -26,6 +28,7 @@ import com.mrdben.autodishes.familygraphs.data.getDisplayName
 fun ElderListItem(
     elder: Elder,
 ) {
+    val avatarNickname = elder.nickname.ifBlank { "家" }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -38,15 +41,16 @@ fun ElderListItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                modifier = Modifier.size(52.dp),
+                modifier = Modifier.size(56.dp),
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer
+                color = elderAvatarBackgroundColor(elder.elderId, elder.gender)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
-                        text = elder.name.firstOrNull()?.toString() ?: "家",
+                        text = avatarNickname,
                         style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                        fontSize = if (avatarNickname.length > 1) 18.sp else 24.sp,
+                        color = Color.White
                     )
                 }
             }

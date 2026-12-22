@@ -1,6 +1,7 @@
 package com.mrdben.autodishes.familygraphs.data
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.PrimaryKey
 import com.mrdben.autodishes.data.SyncStatus
 import com.mrdben.autodishes.familygraphs.api.ElderDto
@@ -12,6 +13,8 @@ data class Elder(
     val elderId: String,
     val userId: Int = 0,
     val name: String, // 姓名
+    @ColumnInfo(defaultValue = "''")
+    val nickname: String = "", // 头像昵称，与服务器同步
     val gender: Gender, // 性别（枚举，避免魔法值）
     val age: Int, // 年龄
     val allergens: List<String> = emptyList(), // 过敏源（比如["花生","海鲜"]）
@@ -31,6 +34,7 @@ data class Elder(
         elderId = elderDto.elderId,
         userId = userId,
         name = elderDto.name,
+        nickname = elderDto.nickname,
         gender = elderDto.gender,
         age = elderDto.age,
         allergens = elderDto.allergens,

@@ -20,6 +20,7 @@ data class ElderDto(
     @SerializedName("elder_id")
     val elderId: String,
     val name: String,
+    val nickname: String = "",
     val gender: Gender,
     var age: Int,
     val allergens: List<String> = emptyList(),
@@ -42,6 +43,7 @@ data class ElderDto(
     ) : this(
         elderId = elder.elderId,
         name = elder.name,
+        nickname = elder.nickname,
         gender = elder.gender,
         age = elder.age,
         allergens = elder.allergens,

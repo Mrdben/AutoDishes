@@ -18,6 +18,9 @@ interface ElderDao {
     @Upsert
     suspend fun updateElder(elder: Elder)
 
+    @Query("SELECT nickname FROM elder WHERE userId = :userId AND elderId != :excludeId AND isDeleted = 0 AND nickname != ''")
+    suspend fun getNicknamesForUser(userId: Int, excludeId: String = ""): List<String>
+
     @Query("UPDATE elder SET isDeleted = 1, syncStatus = :syncedStatus WHERE elderId = :elderId")
     suspend fun softDeleteElder(elderId: String, syncedStatus: SyncStatus = SyncStatus.TO_DELETE)
 

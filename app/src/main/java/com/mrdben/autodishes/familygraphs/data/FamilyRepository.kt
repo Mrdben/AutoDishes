@@ -55,12 +55,14 @@ class FamilyRepository (
     }
     suspend fun addElder(elder: Elder): Boolean {
         Log.d("FamilyRepo","addElder called: ${elder.elderId}")
-        val existingElder = getElderById(elder.elderId)
+        val existingElder = elderDao.getElderById(elder.elderId)
         if (existingElder == null) {
             Log.d("FamilyRepo","addElder: No existing. ${elder.elderId}")
+            val userId = currentUserProfile.value.userId
             val elderToSync = elder.copy(
-                userId = currentUserProfile.value.userId,
+                userId = userId,
                 elderId = "member_${System.currentTimeMillis()}",
+                nickname = elder.nickname.trim(),
                 syncStatus = SyncStatus.TO_UPLOAD,
                 createdAt = getCurrentUtcTime(),
                 updatedAt = getCurrentUtcTime()
@@ -83,10 +85,16 @@ class FamilyRepository (
 
     // 改：修改老人信息
    suspend fun updateElder(updatedElder: Elder) {
-        val elderToSync = updatedElder.copy(
-            syncStatus = SyncStatus.TO_UPLOAD,
-        )
-        elderDao.updateElder(elderToSync)
+        val existing = elderDao.getElderById(updatedElder.elderId)
+        val normalizedElder = updatedElder.copy(nickname = updatedElder.nickname.trim())
+        val serverFieldsChanged = existing == null || normalizedElder.copy(
+            syncStatus = existing.syncStatus,
+            createdAt = existing.createdAt,
+            updatedAt = existing.updatedAt
+        ) != existing
+        elderDao.updateElder(normalizedElder.copy(
+            syncStatus = if (serverFieldsChanged) SyncStatus.TO_UPLOAD else existing.syncStatus
+        ))
         //syncElderWithServer()
     }
 
@@ -129,8 +137,19 @@ class FamilyRepository (
         }
         val updatedElderList: ElderList = pullEldersFromServer(infoList)
         Log.d("FamilyRepo","服务器返回 ${updatedElderList.size} 条成员数据。")
-        for (thisElder in updatedElderList) {
-            elderDao.updateElder(thisElder)
+        for (thisElder in updatedElderList.sortedBy { it.elderId }) {
+            val elderToSave = if (thisElder.nickname.isBlank()) {
+                thisElder.copy(
+                    nickname = elderAvatarLabel(
+                        thisElder.name,
+                        elderDao.getNicknamesForUser(userId, thisElder.elderId)
+                    ),
+                    syncStatus = SyncStatus.TO_UPLOAD
+                )
+            } else {
+                thisElder
+            }
+            elderDao.updateElder(elderToSave)
             Log.d("FamilyRepo", "家庭成员更新成功<-: ${thisElder.name} >>> ${thisElder.elderId} >>> ${thisElder.updatedAt}。")
         }
         Log.d("FamilyRepo","完成拉取家庭成员数据到本地, for user: $userId")

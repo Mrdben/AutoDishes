@@ -72,6 +72,7 @@ fun ElderEditScreen(
 
     // ======================= 基础信息 =======================
     var name by remember { mutableStateOf(currentElder.name) }
+    var nickname by remember(currentElder.elderId) { mutableStateOf(currentElder.nickname) }
     var age by remember { mutableStateOf(currentElder.age.toString()) }
     var gender by remember { mutableStateOf(currentElder.gender) }
 
@@ -117,6 +118,7 @@ fun ElderEditScreen(
                         focusManager.clearFocus()
                         val newElder = currentElder.copy(
                             name = name,
+                            nickname = nickname.trim(),
                             age = age.toIntOrNull() ?: 0,
                             gender = gender,
                             allergens = selectedAllergens + otherAllergens,
@@ -159,6 +161,15 @@ fun ElderEditScreen(
                 value = name,
                 onValueChange = { name = it },
                 label = { Text("姓名", fontSize = 18.sp)},
+                textStyle = TextStyle(fontSize = 20.sp),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = nickname,
+                onValueChange = { if (it.length <= 2) nickname = it },
+                label = { Text("头像昵称（最多2字）", fontSize = 18.sp) },
+                supportingText = { Text("可留空") },
                 textStyle = TextStyle(fontSize = 20.sp),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
