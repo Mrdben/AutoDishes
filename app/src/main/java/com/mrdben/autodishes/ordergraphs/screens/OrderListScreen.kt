@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -202,7 +204,7 @@ fun OrderListScreen(
                 ) {
                     // 列表渲染
                     if (orderList.isNotEmpty()) {
-                        items(orderList) { order ->
+                        items(orderList, key = { it.orderId }) { order ->
                             OrderItem(
                                 order = order,
                                 onClick = { onOrderClick(order.orderId) },
@@ -246,6 +248,7 @@ fun OrderListScreen(
 // 独立的 Item 组件：单个菜品显示
 // 完全解耦、可复用
 // ==========================
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OrderItem(
     order: Order,
@@ -260,48 +263,53 @@ fun OrderItem(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         onClick = onClick
     ) {
-        Column(
+        Row(
             modifier = Modifier.fillMaxWidth().padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+            MealAvatar(mealType = order.mealType, orderId = order.orderId, size = 48.dp)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = localMealTime.substringBeforeLast(':').ifBlank { "时间未记录" },
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Surface(
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ) {
+                        Text(
+                            text = order.mealType.getDisplayName(),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
                 Text(
-                    text = localMealTime.substringBeforeLast(":").ifBlank { "时间未记录" },
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
+                    text = "用餐人（${order.elderIds.size}人）· ${viewModel.getElderNameList(order.elderIds).joinToString("、")}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        text = order.mealType.getDisplayName(),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
+                Text(
+                    text = "菜品（${order.dishIds.size}道）· ${viewModel.getDishNameList(order.dishIds).joinToString("、")}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            Text(
-                text = "用餐人（${order.elderIds.size}人）· ${viewModel.getElderNameList(order.elderIds).joinToString("、")}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = "菜品（${order.dishIds.size}道）· ${viewModel.getDishNameList(order.dishIds).joinToString("、")}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }
