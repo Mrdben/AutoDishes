@@ -86,8 +86,14 @@ class DishRepository (
 
     /** 4. 根据 ID 更新整个 Dish 对象 */
     suspend fun updateDish(updatedDish: Dish) {
+        val existing = dishDao.getDishById(updatedDish.dishId)
+        val serverFieldsChanged = existing == null || updatedDish.copy(
+            syncStatus = existing.syncStatus,
+            createdAt = existing.createdAt,
+            updatedAt = existing.updatedAt
+        ) != existing
         val dishToSync = updatedDish.copy(
-            syncStatus = SyncStatus.TO_UPLOAD,
+            syncStatus = if (serverFieldsChanged) SyncStatus.TO_UPLOAD else existing.syncStatus
         )
         dishDao.updateDish(dishToSync)
         //syncDishWithServer()

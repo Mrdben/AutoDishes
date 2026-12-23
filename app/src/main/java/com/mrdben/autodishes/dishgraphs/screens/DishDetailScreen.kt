@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.compose.ui.util.fastCoerceAtMost
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mrdben.autodishes.MyApplication
 
@@ -73,11 +74,13 @@ fun DishDetailScreen(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showRecordInfo by remember { mutableStateOf(false) }
     var favoriteLevel by remember { mutableIntStateOf(dish.favoriteLevel) }
+    val currentDishList by viewModel.currentDishList.collectAsStateWithLifecycle()
 
-    LaunchedEffect(dishId) {
-        val fetchedDish = viewModel.getDishById(dishId)
-        dish = fetchedDish ?: DEFAULT_DISH
-        favoriteLevel = dish.favoriteLevel
+    LaunchedEffect(dishId, currentDishList) {
+        viewModel.getDishById(dishId)?.let { latestDish ->
+            dish = latestDish
+            favoriteLevel = latestDish.favoriteLevel
+        }
     }
     // 脚手架布局（带顶部栏）
     Scaffold(
