@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -18,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,17 +30,28 @@ import com.mrdben.autodishes.familygraphs.data.getDisplayName
 @Composable
 fun ElderListItem(
     elder: Elder,
+    checked: Boolean = false,
+    onCheckedChange: ((Boolean) -> Unit)? = null,
 ) {
     val avatarNickname = elder.nickname.ifBlank { "家" }
+    val colorScheme = MaterialTheme.colorScheme
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(
+            containerColor = if (checked) colorScheme.secondaryContainer else colorScheme.surface,
+            contentColor = if (checked) colorScheme.onSecondaryContainer else colorScheme.onSurface
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(18.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(
+                start = 18.dp,
+                end = if (onCheckedChange != null) 8.dp else 18.dp,
+                top = 18.dp,
+                bottom = 18.dp
+            ),
+            horizontalArrangement = Arrangement.spacedBy(if (onCheckedChange != null) 12.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
@@ -67,9 +81,16 @@ fun ElderListItem(
                 Text(
                     text = "${elder.age}岁 · ${elder.gender.getDisplayName()}",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (checked) colorScheme.onSecondaryContainer else colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (onCheckedChange != null) {
+                Checkbox(
+                    checked = checked,
+                    onCheckedChange = onCheckedChange,
+                    modifier = Modifier.semantics { contentDescription = "选择${elder.name}" }
                 )
             }
         }

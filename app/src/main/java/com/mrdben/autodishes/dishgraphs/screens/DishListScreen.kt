@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,7 +26,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +40,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -93,12 +95,21 @@ fun DishListScreen(
     var dishSelection by remember { mutableStateOf(viewModel.getDishSelectionList())}
     val workState by viewModel.workState.collectAsStateWithLifecycle()
     val pullToRefreshState = rememberPullToRefreshState()
-    val allDishIds = dishList.map{it.dishId}
+    val visibleDishIds = dishList.map { it.dishId }
+    val isSearching = searchKeyword.isNotBlank()
     val isRefreshing = workState == WorkState.Loading
+    val isLoadingRecommendations = fromTemp && isRefreshing
+    val selectVisibleDishes = {
+        dishSelection = (dishSelection + visibleDishIds).distinct()
+    }
+    val invertVisibleDishSelection = {
+        val unselectedVisibleIds = visibleDishIds.filterNot { it in dishSelection }
+        dishSelection = (dishSelection - visibleDishIds.toSet()) + unselectedVisibleIds
+    }
 
     BackHandler {
         // 如果当前正在搜索 → 先清空搜索，不退出页面
-        if (searchKeyword.isNotBlank()) {
+        if (isSearching) {
             viewModel.clearSearch()
         } else {
             onBackClick()
@@ -111,10 +122,18 @@ fun DishListScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text( (if (selectable) "选择餐品" else "我的菜谱书") + " (${dishList.size})" )},
+                title = {
+                    Text(
+                        when {
+                            fromTemp -> "AI 推荐菜品"
+                            selectable -> "选择菜品"
+                            else -> "我的菜谱书 (${dishList.size})"
+                        }
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = {
-                        if (searchKeyword.isNotBlank()) {
+                        if (isSearching) {
                             viewModel.clearSearch()
                         } else {
                             onBackClick()
@@ -122,7 +141,7 @@ fun DishListScreen(
                     }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "back to last page"
+                            contentDescription = if (isSearching) "清除搜索" else "返回"
                         )
                     }
                 },
@@ -135,91 +154,75 @@ fun DishListScreen(
                         onSortByType = { viewModel.toggleSortType(DishSortType.TYPE)},
                         onSortByCuisine = { viewModel.toggleSortType(DishSortType.CUISINE)},
                         onSortByFavorite = { viewModel.toggleSortType(DishSortType.FAVORITE)},
-                        onSearch = {searchText-> viewModel.search(searchText)}
+                        onSearch = { searchText -> viewModel.search(searchText) },
+                        onAddDish = if (selectable && !fromTemp) onAddDishClick else null,
+                        onRefreshRecommendations = if (fromTemp) viewModel::refreshDishList else null,
+                        isLoadingRecommendations = isLoadingRecommendations
                     )
                 }
             )
         },
         bottomBar = {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(if (selectable) 16.dp else 0.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (selectable) {
-                    Row (modifier = Modifier.fillMaxWidth(),
-                         horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ){
-                        Button(
-                            onClick = {
-                                dishSelection = (dishSelection + allDishIds).distinct()
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("全选", fontSize = 18.sp)
-                        }
-                        Button(
-                            onClick = {
-                                val currentSelection = allDishIds.filter { it in dishSelection}
-                                val revertSection = allDishIds.filter { it !in dishSelection}
-                                dishSelection = (dishSelection - currentSelection.toSet() + revertSection.toSet()).distinct()
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("反选", fontSize = 18.sp)
-                        }
-                    }
-                    Button(
-                        onClick = {
-                            viewModel.setDishSelectionList(dishSelection)
-                            onMakeMealClick()
-                        },
-                        enabled = !isRefreshing,
-                        modifier = Modifier.fillMaxWidth()
+            if (selectable) {
+                Surface(color = MaterialTheme.colorScheme.surface) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("确认选择", fontSize = 18.sp)
+                        Text(
+                            text = "已选 ${dishSelection.size} 道",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Button(
+                            onClick = {
+                                viewModel.setDishSelectionList(dishSelection)
+                                onMakeMealClick()
+                            },
+                            enabled = !isRefreshing
+                        ) {
+                            Text("确认选择")
+                        }
                     }
-                    Button(
+                }
+            } else {
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = onViewElderList,
+                        icon = { Icon(Icons.Default.People, contentDescription = null) },
+                        label = { Text("家庭") }
+                    )
+                    NavigationBarItem(
+                        selected = true,
+                        onClick = {},
+                        icon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
+                        label = { Text("菜谱") }
+                    )
+                    NavigationBarItem(
+                        selected = false,
                         onClick = onMakeMealClick,
-                        enabled = !isRefreshing,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("返回", fontSize = 18.sp)
-                    }
-                } else {
-                    NavigationBar {
-                        NavigationBarItem(
-                            selected = false,
-                            onClick = onViewElderList,
-                            icon = { Icon(Icons.Default.People, contentDescription = null) },
-                            label = { Text("家庭") }
-                        )
-                        NavigationBarItem(
-                            selected = true,
-                            onClick = {},
-                            icon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
-                            label = { Text("菜谱") }
-                        )
-                        NavigationBarItem(
-                            selected = false,
-                            onClick = onMakeMealClick,
-                            icon = { Icon(Icons.Default.Restaurant, contentDescription = null) },
-                            label = { Text("做饭") }
-                        )
-                        NavigationBarItem(
-                            selected = false,
-                            onClick = onViewOrderList,
-                            icon = { Icon(Icons.Default.History, contentDescription = null) },
-                            label = { Text("记录") }
-                        )
-                    }
+                        icon = { Icon(Icons.Default.Restaurant, contentDescription = null) },
+                        label = { Text("做饭") }
+                    )
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = onViewOrderList,
+                        icon = { Icon(Icons.Default.History, contentDescription = null) },
+                        label = { Text("记录") }
+                    )
                 }
             }
         },
         floatingActionButton = {
-            if (!fromTemp) FloatingActionButton(onClick = onAddDishClick) {
-                Icon(Icons.Default.Add, contentDescription = "添加菜品")
+            if (!selectable && !fromTemp) {
+                FloatingActionButton(onClick = onAddDishClick) {
+                    Icon(Icons.Default.Add, contentDescription = "添加菜品")
+                }
             }
         },
         // 3. 悬浮按钮位置（可选，默认右下角）
@@ -231,22 +234,26 @@ fun DishListScreen(
                 .padding(innerPadding)
                 .pullToRefresh(
                     isRefreshing = isRefreshing,
-                    onRefresh = { viewModel.refreshDishList() },
+                    onRefresh = viewModel::refreshDishList,
                     state = pullToRefreshState,
                     threshold = 120.dp
                 )
         ) {
-            PullToRefreshDefaults.Indicator(
-                state = pullToRefreshState,
-                isRefreshing = isRefreshing,
-                modifier = Modifier.align(Alignment.TopCenter)
-            )
+            if (!isLoadingRecommendations) {
+                PullToRefreshDefaults.Indicator(
+                    state = pullToRefreshState,
+                    isRefreshing = isRefreshing,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
+            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = (pullToRefreshState.distanceFraction * 80).dp)
+                    .padding(
+                        top = if (isLoadingRecommendations) 0.dp else (pullToRefreshState.distanceFraction * 80).dp
+                    )
             ) {
-                if (searchKeyword.isNotBlank()) {
+                if (isSearching) {
                     Text(
                         text = "搜索结果：$searchKeyword",
                         modifier = Modifier.padding(16.dp),
@@ -255,11 +262,22 @@ fun DishListScreen(
                         fontSize = 18.sp
                     )
                 }
-                if (isRefreshing) {
+                if (isLoadingRecommendations) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text(
+                            text = if (viewModel.isDishListEmpty()) "正在生成推荐…" else "正在获取更多推荐…",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else if (isRefreshing) {
                     Text(
-                        text = if (fromTemp) "您的AI营养师正在为您\n努力地搭配餐品" +
-                                (if (viewModel.isDishListEmpty()) "\n\n请您耐心等待\n可能需要30秒钟的时间" else "")
-                        else "正在刷新菜品\n请稍后",
+                        text = "正在刷新菜品\n请稍后",
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 18.dp),
@@ -269,51 +287,53 @@ fun DishListScreen(
                         style = TextStyle(lineHeight = 42.sp)
                     )
                 }
+                if (selectable && visibleDishIds.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                    ) {
+                        TextButton(onClick = selectVisibleDishes) {
+                            Text(if (isSearching) "全选结果" else "全选")
+                        }
+                        TextButton(onClick = invertVisibleDishSelection) {
+                            Text(if (isSearching) "反选结果" else "反选")
+                        }
+                    }
+                }
                 LazyColumn(
                     modifier = Modifier
-                        .padding(horizontal = 26.dp, vertical = 18.dp)
+                        .padding(
+                            horizontal = if (selectable) 16.dp else 26.dp,
+                            vertical = if (selectable) 8.dp else 18.dp
+                        )
                         .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (selectable) 12.dp else 16.dp),
                 ) {
                     // 列表渲染
                     if (dishList.isNotEmpty()) {
                         items(dishList) { dish ->
-                            if (selectable) {
-                                val checked = dishSelection.contains(dish.dishId)
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            viewModel.setDishSelectionList(dishSelection) // commit selection from screen to viewmodel
-                                            onDishClick(dish.dishId)
-                                        },
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Checkbox(
-                                        checked = checked,
-                                        onCheckedChange = {
-                                            dishSelection = if (checked) {
-                                                dishSelection - dish.dishId
-                                            } else {
-                                                dishSelection + dish.dishId
-                                            }
+                            val onCheckedChange: (Boolean) -> Unit = { isChecked ->
+                                dishSelection = if (isChecked) {
+                                    dishSelection + dish.dishId
+                                } else {
+                                    dishSelection - dish.dishId
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        if (selectable) {
+                                            viewModel.setDishSelectionList(dishSelection)
                                         }
-                                    )
-                                    DishListItem(
-                                        dish = dish,
-                                    )
-                                }
-                            } else {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { onDishClick(dish.dishId) }
-                                ) {
-                                    DishListItem(
-                                        dish = dish,
-                                    )
-                                }
+                                        onDishClick(dish.dishId)
+                                    }
+                            ) {
+                                DishListItem(
+                                    dish = dish,
+                                    checked = selectable && dish.dishId in dishSelection,
+                                    onCheckedChange = if (selectable) onCheckedChange else null
+                                )
                             }
                         }
                     } else if (!isRefreshing) {
@@ -330,20 +350,30 @@ fun DishListScreen(
                                     tint = MaterialTheme.colorScheme.secondary
                                 )
                                 Text(
-                                    text = if (searchKeyword.isNotBlank()) "没有找到菜品" else "还没有菜品信息",
+                                    text = when {
+                                        isSearching -> "没有找到菜品"
+                                        fromTemp -> "暂无推荐菜品"
+                                        else -> "还没有菜品信息"
+                                    },
                                     style = MaterialTheme.typography.titleMedium,
                                     textAlign = TextAlign.Center
                                 )
-                                Text(
-                                    text = when {
-                                        searchKeyword.isNotBlank() -> "试试其他关键词"
-                                        fromTemp -> "下拉刷新，获取推荐菜品"
-                                        else -> "点击右下角的加号添加菜品"
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
+                                if (fromTemp && !isSearching) {
+                                    TextButton(onClick = viewModel::refreshDishList) {
+                                        Text("重新获取")
+                                    }
+                                } else {
+                                    Text(
+                                        text = when {
+                                            isSearching -> "试试其他关键词"
+                                            selectable -> "打开右上角菜单添加菜品"
+                                            else -> "点击右下角的加号添加菜品"
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
                             }
                         }
                     }
@@ -362,7 +392,10 @@ fun MenuIconButton(
     onSortByType: () -> Unit,
     onSortByCuisine: () -> Unit,
     onSortByFavorite: () -> Unit,
-    onSearch: (String) -> Unit
+    onSearch: (String) -> Unit,
+    onAddDish: (() -> Unit)? = null,
+    onRefreshRecommendations: (() -> Unit)? = null,
+    isLoadingRecommendations: Boolean = false
 ) {
     // 控制下拉菜单的显示/隐藏
     var menuExpanded by remember { mutableStateOf(false) }
@@ -398,6 +431,25 @@ fun MenuIconButton(
                 menuExpanded = false // 点击后关闭菜单
             }
         )
+        if (onAddDish != null) {
+            DropdownMenuItem(
+                text = { Text("添加菜品", fontSize = 18.sp) },
+                onClick = {
+                    menuExpanded = false
+                    onAddDish()
+                }
+            )
+        }
+        if (onRefreshRecommendations != null) {
+            DropdownMenuItem(
+                text = { Text("再推荐一批", fontSize = 18.sp) },
+                enabled = !isLoadingRecommendations,
+                onClick = {
+                    menuExpanded = false
+                    onRefreshRecommendations()
+                }
+            )
+        }
         HorizontalDivider()
         // 2. 按姓名排序
         if (currentSortType == DishSortType.NAME) {

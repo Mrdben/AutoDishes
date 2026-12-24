@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -106,30 +107,45 @@ fun DishDetailScreen(
             )
         },
         bottomBar = {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (readOnly) {
-                    val isSelected = viewModel.isDishSelected(dishId)
-                    Button(
-                        onClick = {
-                            viewModel.changeDishSelection(dishId, isSelected)
-                            onBackClick()
-                        },
-                        modifier = Modifier.fillMaxWidth()
+            if (readOnly) {
+                val isSelected = viewModel.isDishSelected(dishId)
+                val toggleSelection = {
+                    viewModel.changeDishSelection(dishId, isSelected)
+                    onBackClick()
+                }
+                Surface(color = MaterialTheme.colorScheme.surface) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text( if (isSelected) "取消选择" else "选取", fontSize = 18.sp)
+                        Text(
+                            text = if (isSelected) "已选入本餐" else "未选入本餐",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (isSelected) {
+                            OutlinedButton(onClick = toggleSelection) {
+                                Text("取消选择")
+                            }
+                        } else {
+                            Button(onClick = toggleSelection) {
+                                Text("加入本餐")
+                            }
+                        }
                     }
-                    TextButton(
-                        onClick = onBackClick,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("返回", fontSize = 18.sp)
-                    }
-                } else {
+                }
+            } else {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Button(
                         onClick = { onEditDish(dishId) },
                         modifier = Modifier.fillMaxWidth()

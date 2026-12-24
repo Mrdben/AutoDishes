@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -42,7 +44,6 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -88,14 +89,15 @@ fun MyFamilyScreen(
     val currentUserProfile by familyViewModel.userProfile.collectAsStateWithLifecycle()
     val currentSortState by familyViewModel.currentSortState.collectAsStateWithLifecycle()
     val searchKeyword by familyViewModel.searchKeyword.collectAsStateWithLifecycle()
-    var elderSection by remember { mutableStateOf(familyViewModel.getElderSelectionList())}
+    var selectedElderIds by remember { mutableStateOf(familyViewModel.getElderSelectionList()) }
     val workState by familyViewModel.workState.collectAsStateWithLifecycle()
     val pullToRefreshState = rememberPullToRefreshState()
-    val allElderIds = elders.map{it.elderId}
+    val visibleElderIds = elders.map { it.elderId }
+    val isSearching = searchKeyword.isNotBlank()
     val isRefreshing = workState == WorkState.Loading
     BackHandler {
         // 如果当前正在搜索 → 先清空搜索，不退出页面
-        if (searchKeyword.isNotBlank()) {
+        if (isSearching) {
             familyViewModel.clearSearch()
         } else {
             onBackClick()
@@ -105,10 +107,12 @@ fun MyFamilyScreen(
         // 1. 顶部栏（可选）：页面标题/菜单
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text( (if (selectable) "选择成员" else currentUserProfile.familyName) + " (${elders.size})")},
+                title = {
+                    Text(if (selectable) "选择成员" else "${currentUserProfile.familyName} (${elders.size})")
+                },
                 navigationIcon = {
                     IconButton(onClick = {
-                        if (searchKeyword.isNotBlank()) {
+                        if (isSearching) {
                             familyViewModel.clearSearch()
                         } else {
                             onBackClick()
@@ -116,7 +120,7 @@ fun MyFamilyScreen(
                     }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Localized description"
+                            contentDescription = if (isSearching) "清除搜索" else "返回"
                         )
                     }
                 },
@@ -127,92 +131,74 @@ fun MyFamilyScreen(
                         onSortByName = { familyViewModel.toggleSortType(SortType.NAME) },
                         onSortByAge = { familyViewModel.toggleSortType(SortType.AGE)},
                         onSortByGender = { familyViewModel.toggleSortType(SortType.GENDER)},
-                        onSearch = {searchText-> familyViewModel.search(searchText)}
+                        onSearch = { searchText -> familyViewModel.search(searchText) },
+                        onAddElder = if (selectable) onAddElderClick else null
                     )
                 }
             )
         },
         bottomBar = {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(if (selectable) 16.dp else 0.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (selectable) {
-                    Row (modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ){
-                        Button(
-                            onClick = {
-                                elderSection = (elderSection + allElderIds).distinct()
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("全选", fontSize = 18.sp)
-                        }
-                        Button(
-                            onClick = {
-                                val currentSelection = allElderIds.filter { it in elderSection}
-                                val revertSection = allElderIds.filter { it !in elderSection}
-                                elderSection = (elderSection - currentSelection.toSet() + revertSection.toSet()).distinct()
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("反选", fontSize = 18.sp)
-                        }
-                    }
-                    Button(
-                        onClick = {
-                            familyViewModel.setElderSelectionList(elderSection)
-                            onMakeMealClick()
-                            },
-                        enabled = !isRefreshing,
-                        modifier = Modifier.fillMaxWidth()
+            if (selectable) {
+                Surface(color = MaterialTheme.colorScheme.surface) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("确认选择", fontSize = 18.sp)
+                        Text(
+                            text = "已选 ${selectedElderIds.size} 人",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Button(
+                            onClick = {
+                                familyViewModel.setElderSelectionList(selectedElderIds)
+                                onMakeMealClick()
+                            },
+                            enabled = !isRefreshing
+                        ) {
+                            Text("确认选择")
+                        }
                     }
-                    Button(
+                }
+            } else {
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = true,
+                        onClick = {},
+                        icon = { Icon(Icons.Default.People, contentDescription = null) },
+                        label = { Text("家庭") }
+                    )
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = onViewDishList,
+                        icon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
+                        label = { Text("菜谱") }
+                    )
+                    NavigationBarItem(
+                        selected = false,
                         onClick = onMakeMealClick,
-                        enabled = !isRefreshing,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("返回", fontSize = 18.sp)
-                    }
-                } else {
-                    NavigationBar {
-                        NavigationBarItem(
-                            selected = true,
-                            onClick = {},
-                            icon = { Icon(Icons.Default.People, contentDescription = null) },
-                            label = { Text("家庭") }
-                        )
-                        NavigationBarItem(
-                            selected = false,
-                            onClick = onViewDishList,
-                            icon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
-                            label = { Text("菜谱") }
-                        )
-                        NavigationBarItem(
-                            selected = false,
-                            onClick = onMakeMealClick,
-                            icon = { Icon(Icons.Default.Restaurant, contentDescription = null) },
-                            label = { Text("做饭") }
-                        )
-                        NavigationBarItem(
-                            selected = false,
-                            onClick = onViewOrderList,
-                            icon = { Icon(Icons.Default.History, contentDescription = null) },
-                            label = { Text("记录") }
-                        )
-                    }
+                        icon = { Icon(Icons.Default.Restaurant, contentDescription = null) },
+                        label = { Text("做饭") }
+                    )
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = onViewOrderList,
+                        icon = { Icon(Icons.Default.History, contentDescription = null) },
+                        label = { Text("记录") }
+                    )
                 }
             }
         },
         // 2. 悬浮按钮（可选）：新增老人
         floatingActionButton = {
-            FloatingActionButton(onClick = onAddElderClick) {
-                Icon(Icons.Default.Add, contentDescription = "添加老人")
+            if (!selectable) {
+                FloatingActionButton(onClick = onAddElderClick) {
+                    Icon(Icons.Default.Add, contentDescription = "添加老人")
+                }
             }
         },
         // 3. 悬浮按钮位置（可选，默认右下角）
@@ -240,7 +226,7 @@ fun MyFamilyScreen(
                     .fillMaxSize()
                     .padding(top = (pullToRefreshState.distanceFraction * 80).dp)
             ) {
-                if (searchKeyword.isNotBlank()) {
+                if (isSearching) {
                     Text(
                         text = "搜索结果：$searchKeyword",
                         modifier = Modifier.padding(16.dp),
@@ -249,51 +235,59 @@ fun MyFamilyScreen(
                         fontSize = 18.sp
                     )
                 }
+                if (selectable && visibleElderIds.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                    ) {
+                        TextButton(onClick = {
+                            selectedElderIds = (selectedElderIds + visibleElderIds).distinct()
+                        }) {
+                            Text(if (isSearching) "全选结果" else "全选")
+                        }
+                        TextButton(onClick = {
+                            val unselectedVisibleIds = visibleElderIds.filterNot { it in selectedElderIds }
+                            selectedElderIds = (selectedElderIds - visibleElderIds.toSet()) + unselectedVisibleIds
+                        }) {
+                            Text(if (isSearching) "反选结果" else "反选")
+                        }
+                    }
+                }
                 // 你的主内容：标题、LazyColumn 列表等
                 LazyColumn(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(horizontal = 26.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                        .padding(
+                            horizontal = if (selectable) 16.dp else 26.dp,
+                            vertical = if (selectable) 8.dp else 18.dp
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(if (selectable) 12.dp else 16.dp)
                 ) {
                     if (elders.isNotEmpty()) {
-                        items(elders) { elder ->
-                            if (selectable) {
-                                val checked = elderSection.contains(elder.elderId)
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            familyViewModel.setElderSelectionList(elderSection)
-                                            onElderClick(elder.elderId)
-                                        },
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Checkbox(
-                                        checked = checked,
-                                        onCheckedChange = {
-                                            elderSection = if (checked) {
-                                                elderSection - elder.elderId
+                        items(elders, key = { it.elderId }) { elder ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        if (selectable) {
+                                            familyViewModel.setElderSelectionList(selectedElderIds)
+                                        }
+                                        onElderClick(elder.elderId)
+                                    }
+                            ) {
+                                ElderListItem(
+                                    elder = elder,
+                                    checked = selectable && elder.elderId in selectedElderIds,
+                                    onCheckedChange = if (selectable) {
+                                        { checked: Boolean ->
+                                            selectedElderIds = if (checked) {
+                                                selectedElderIds + elder.elderId
                                             } else {
-                                                elderSection + elder.elderId
+                                                selectedElderIds - elder.elderId
                                             }
                                         }
-                                    )
-                                    ElderListItem(
-                                        elder = elder,
-                                    )
-                                }
-                            } else {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { onElderClick(elder.elderId) }
-                                ) {
-                                    ElderListItem(
-                                        elder = elder,
-                                    )
-                                }
+                                    } else null
+                                )
                             }
                         }
                     } else {
@@ -310,12 +304,16 @@ fun MyFamilyScreen(
                                     tint = MaterialTheme.colorScheme.secondary
                                 )
                                 Text(
-                                    text = if (searchKeyword.isNotBlank()) "没有找到家人" else "还没有家人信息",
+                                    text = if (isSearching) "没有找到家人" else "还没有家人信息",
                                     style = MaterialTheme.typography.titleMedium,
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
-                                    text = if (searchKeyword.isNotBlank()) "试试其他关键词" else "点击右下角的加号添加家人",
+                                    text = when {
+                                        isSearching -> "试试其他关键词"
+                                        selectable -> "打开右上角菜单添加成员"
+                                        else -> "点击右下角的加号添加家人"
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
@@ -338,7 +336,8 @@ fun MenuIconButton(
     onSortByName: () -> Unit,
     onSortByAge: () -> Unit,
     onSortByGender: () -> Unit,
-    onSearch: (String) -> Unit
+    onSearch: (String) -> Unit,
+    onAddElder: (() -> Unit)? = null
 ) {
     // 控制下拉菜单的显示/隐藏
     var menuExpanded by remember { mutableStateOf(false) }
@@ -374,7 +373,15 @@ fun MenuIconButton(
                 menuExpanded = false // 点击后关闭菜单
             }
         )
-        //HorizontalDivider()
+        if (onAddElder != null) {
+            DropdownMenuItem(
+                text = { Text("添加成员", fontSize = 18.sp) },
+                onClick = {
+                    menuExpanded = false
+                    onAddElder()
+                }
+            )
+        }
         HorizontalDivider()
         // 2. 按姓名排序
         if (currentSortType == SortType.NAME) {

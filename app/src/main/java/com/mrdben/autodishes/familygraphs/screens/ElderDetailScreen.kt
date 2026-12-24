@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -94,53 +95,70 @@ fun ElderDetailScreen(
             )
         },
         bottomBar = {
-            if (elder != null) Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            if (elder != null) {
                 if (readOnly) {
                     val isSelected = viewModel.isElderSelected(elderId)
-                    Button(
-                        onClick = {
-                            viewModel.changeElderSelection(elderId, isSelected)
-                            onBackClick()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(if (isSelected) "取消选择" else "选取成员", fontSize = 18.sp)
+                    val toggleSelection = {
+                        viewModel.changeElderSelection(elderId, isSelected)
+                        onBackClick()
                     }
-                    TextButton(
-                        onClick = onBackClick,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("返回", fontSize = 18.sp)
+                    Surface(color = MaterialTheme.colorScheme.surface) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (isSelected) "已选入本餐" else "未选入本餐",
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (isSelected) {
+                                OutlinedButton(onClick = toggleSelection) {
+                                    Text("取消选择")
+                                }
+                            } else {
+                                Button(onClick = toggleSelection) {
+                                    Text("加入本餐")
+                                }
+                            }
+                        }
                     }
                 } else {
-                    Button(
-                        onClick = { onEditElder(elderId) },
-                        modifier = Modifier.fillMaxWidth()
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("编辑成员", fontSize = 18.sp)
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedButton(
-                            onClick = { showDeleteConfirm = true },
-                            modifier = Modifier.weight(1f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+                        Button(
+                            onClick = { onEditElder(elderId) },
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("删除", color = MaterialTheme.colorScheme.error)
+                            Text("编辑成员", fontSize = 18.sp)
                         }
-                        TextButton(
-                            onClick = onToElderList,
-                            modifier = Modifier.weight(1f)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("返回列表")
+                            OutlinedButton(
+                                onClick = { showDeleteConfirm = true },
+                                modifier = Modifier.weight(1f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+                            ) {
+                                Text("删除", color = MaterialTheme.colorScheme.error)
+                            }
+                            TextButton(
+                                onClick = onToElderList,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("返回列表")
+                            }
                         }
                     }
                 }

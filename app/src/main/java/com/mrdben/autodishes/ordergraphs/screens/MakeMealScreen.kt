@@ -83,8 +83,11 @@ fun MakeMealScreen(
 ) {
     val newOrder by viewModel.newOrder.collectAsStateWithLifecycle()
     val workState by viewModel.workState.collectAsStateWithLifecycle()
+    val selectedElders = viewModel.getSelectedElderList()
+    val recipeDishes = viewModel.getSelectedDishList()
     val tempDishes = viewModel.getSelectedTempDishList()
-    val selectedDishCount = newOrder.dishIds.size + tempDishes.size
+    val selectedDishes = recipeDishes + tempDishes
+    val selectedDishCount = selectedDishes.size
     var errorMessage by remember { mutableStateOf("") }
     var showWarningDialog by remember { mutableStateOf(false) }
     var showUserPromptDialog by remember { mutableStateOf(false) }
@@ -150,7 +153,7 @@ fun MakeMealScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "第 3 步 · 确认用餐  |  已选 ${newOrder.elderIds.size} 人、$selectedDishCount 道菜",
+                    text = "第 3 步 · 确认用餐  |  已选 ${selectedElders.size} 人、$selectedDishCount 道菜",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -197,15 +200,20 @@ fun MakeMealScreen(
                 modifier = Modifier.padding(bottom = 6.dp)
             )
             Text(
-                text = "先选用餐人员和菜品，最后确认餐别并保存记录。",
+                text = "先选餐别和用餐人员，再选菜品并保存记录。",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 20.dp)
             )
             MealStepHeader(
                 step = 1,
-                title = "选择用餐人员",
-                detail = "已选 ${newOrder.elderIds.size} 人"
+                title = "选择餐别和用餐人员",
+                detail = "已选 ${selectedElders.size} 人"
+            )
+            MealTypeSelectionMenu(
+                newOrder = newOrder,
+                viewModel = viewModel,
+                textSize = textSize
             )
             Column(
                 modifier = Modifier
@@ -213,14 +221,14 @@ fun MakeMealScreen(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                if (newOrder.elderIds.isEmpty()) {
+                if (selectedElders.isEmpty()) {
                     Text(
                         text = "尚未选择用餐人员",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                viewModel.getSelectedElderList().forEach { elder ->
+                selectedElders.forEach { elder ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -247,7 +255,7 @@ fun MakeMealScreen(
                 detail = "已选 $selectedDishCount 道菜"
             )
             Text(
-                text = "来自菜谱书（${newOrder.dishIds.size}道）",
+                text = "来自菜谱书（${recipeDishes.size}道）",
                 modifier = Modifier.padding(vertical = 8.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium
@@ -258,14 +266,14 @@ fun MakeMealScreen(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                if (newOrder.dishIds.isEmpty()) {
+                if (recipeDishes.isEmpty()) {
                     Text(
                         text = "尚未从菜谱书选择菜品",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                viewModel.getSelectedDishList().forEach { dish ->
+                recipeDishes.forEach { dish ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -308,11 +316,15 @@ fun MakeMealScreen(
                 }
                 Button(
                     onClick = {
-                        if (newOrder.elderIds.isEmpty()) {
-                            errorMessage = "请选择至少一个用餐人员。"
-                            showWarningDialog = true
-                        } else {
+                        val missingFields = buildList {
+                            if (newOrder.mealType == MealType.UNKNOWN) add("餐别")
+                            if (viewModel.getSelectedElderList().isEmpty()) add("至少一位用餐人员")
+                        }
+                        if (missingFields.isEmpty()) {
                             showUserPromptDialog = true
+                        } else {
+                            errorMessage = "请选择${missingFields.joinToString("和")}。"
+                            showWarningDialog = true
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -332,7 +344,7 @@ fun MakeMealScreen(
             MealStepHeader(
                 step = 3,
                 title = "确认用餐",
-                detail = "选择餐别，再保存这次用餐记录"
+                detail = "核对用餐信息并保存记录"
             )
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -348,14 +360,32 @@ fun MakeMealScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (newOrder.mealType != MealType.UNKNOWN) {
+                        Text(
+                            text = "餐别 · ${newOrder.mealType.getDisplayName()}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Text(
-                        text = "餐别",
-                        style = MaterialTheme.typography.titleMedium
+                        text = "用餐人员 · ${selectedElders.size} 人",
+                        style = MaterialTheme.typography.titleSmall
                     )
-                    MealTypeSelectionMenu(
-                        newOrder = newOrder,
-                        viewModel = viewModel,
-                        textSize = textSize
+                    Text(
+                        text = selectedElders.joinToString("、") { it.name }
+                            .ifEmpty { "尚未选择用餐人员" },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "菜品 · $selectedDishCount 道",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        text = selectedDishes.joinToString("、") { it.name }
+                            .ifEmpty { "尚未选择菜品" },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -428,7 +458,8 @@ fun MealTypeSelectionMenu (
         modifier = Modifier.fillMaxWidth()
     ) {
         OutlinedTextField(
-            value = newOrder?.mealType?.getDisplayName() ?: "请选择餐品类型",
+            value = newOrder?.mealType?.takeUnless { it == MealType.UNKNOWN }?.getDisplayName()
+                ?: "请选择餐别",
             onValueChange = {},
             modifier = Modifier
                 .fillMaxWidth()
